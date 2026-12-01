@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow read/write to encuestas and respuestas for testing and app usage
+    match /encuestas/{surveyId} {
+      allow read, write: if true;
+    }
+    match /respuestas/{responseId} {
+      allow read, write: if true;
+    }
+    match /test/{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

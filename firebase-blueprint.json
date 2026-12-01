@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "Survey": {
+      "title": "Survey Entity",
+      "type": "object",
+      "properties": {
+        "titulo": { "type": "string", "maxLength": 200 },
+        "subtitulo": { "type": "string", "maxLength": 300 },
+        "resena": { "type": "string", "maxLength": 1000 },
+        "estado": { "type": "string", "enum": ["Activo", "Inactivo"] },
+        "updatedAt": { "type": "string" },
+        "preguntas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "orden": { "type": "number" },
+              "texto": { "type": "string" },
+              "tipoRespuesta": { "type": "string", "enum": ["radio", "textbox"] },
+              "obligatoria": { "type": "boolean" },
+              "opciones": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "required": ["titulo", "estado", "preguntas"]
+    },
+    "SurveyResponse": {
+      "title": "Survey Response Entity",
+      "type": "object",
+      "properties": {
+        "surveyId": { "type": "string" },
+        "department": { "type": "string" },
+        "answers": {
+          "type": "object"
+        },
+        "submittedAt": { "type": "string" }
+      },
+      "required": ["surveyId", "department", "answers"]
+    }
+  },
+  "firestore": {
+    "paths": {
+      "/encuestas/{surveyId}": {
+        "schema": "Survey",
+        "description": "Employee satisfaction surveys"
+      },
+      "/respuestas/{responseId}": {
+        "schema": "SurveyResponse",
+        "description": "Submitted responses for employee surveys"
+      }
+    }
+  }
+}

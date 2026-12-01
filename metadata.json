@@ -1,0 +1,6 @@
+{
+  "name": "NOVA Pulse - Encuesta de Satisfacción para Empleados",
+  "description": "Aplicación web interactiva para visualizar y responder encuestas de satisfacción con diseño adaptable, colores rojo/negro/blanco profesionales y sincronización con Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
