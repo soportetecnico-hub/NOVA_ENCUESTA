@@ -4,40 +4,17 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { 
-  collection, 
-  doc, 
-  getDoc, 
-  getDocs, 
-  addDoc 
-} from 'firebase/firestore';
-import { db, surveysDb, testConnection } from './firebase';
-import { 
-  Send, 
-  RefreshCw, 
+import {
+  Send,
+  RefreshCw,
   Check,
-  Settings,
-  ClipboardList
 } from 'lucide-react';
-
-interface Question {
-  id: string;
-  orden: number;
-  texto: string;
-  tipoRespuesta: 'radio' | 'textbox';
-  obligatoria: boolean;
-  opciones?: string[];
-}
-
-interface Survey {
-  id: string;
-  titulo: string;
-  subtitulo: string;
-  resena: string;
-  estado: 'Activo' | 'Inactivo';
-  updatedAt: string;
-  preguntas: Question[];
-}
+import {
+  Survey,
+  fetchSurveyFast,
+  getCachedSurvey,
+  setCachedSurvey,
+} from './surveyApi';
 
 interface ResponseSubmission {
   id?: string;
@@ -90,62 +67,62 @@ const DEFAULT_SURVEY: Survey = {
 };
 
 export default function App() {
-  const [surveys, setSurveys] = useState<Survey[]>([]);
   const [activeSurveyId, setActiveSurveyId] = useState<string>('ENC-2026-001');
-  const [loading, setLoading] = useState<boolean>(true);
+  const [surveys, setSurveys] = useState<Survey[]>(() => {
+    const cached = getCachedSurvey('ENC-2026-001');
+    return cached ? [cached] : [];
+  });
+  const [loading, setLoading] = useState<boolean>(() => !getCachedSurvey('ENC-2026-001'));
   
   // Employee Survey State
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  // Fetch surveys from Firestore on load
+  // Fetch survey quickly (REST API + localStorage stale-while-revalidate) and preload Firebase SDK
   useEffect(() => {
+    let cancelled = false;
+
     async function init() {
       try {
-        await testConnection();
-        await loadSurveysFromFirestore();
+        const freshSurvey = await fetchSurveyFast(activeSurveyId);
+        if (cancelled) return;
+
+        if (freshSurvey) {
+          setCachedSurvey(freshSurvey);
+          setSurveys((prev) => {
+            const current = prev[0];
+            if (current && JSON.stringify(current) === JSON.stringify(freshSurvey)) {
+              return prev;
+            }
+            return [freshSurvey];
+          });
+          if (freshSurvey.id !== activeSurveyId) {
+            setActiveSurveyId(freshSurvey.id);
+          }
+        } else {
+          setSurveys((prev) => (prev.length === 0 ? [DEFAULT_SURVEY] : prev));
+        }
       } catch (err) {
         console.error('Error initializing app:', err);
-        setSurveys([DEFAULT_SURVEY]);
+        if (!cancelled) {
+          setSurveys((prev) => (prev.length === 0 ? [DEFAULT_SURVEY] : prev));
+        }
       } finally {
-        setLoading(false);
-      }
-    }
-    init();
-  }, []);
-
-  const loadSurveysFromFirestore = async () => {
-    try {
-      const targetDocSnap = await getDoc(doc(surveysDb, 'encuestas', activeSurveyId));
-      if (targetDocSnap.exists()) {
-        const data = targetDocSnap.data() as Survey;
-        setSurveys([{ ...data, id: targetDocSnap.id }]);
-        return;
-      }
-
-      const querySnapshot = await getDocs(collection(surveysDb, 'encuestas'));
-      const loaded: Survey[] = [];
-      querySnapshot.forEach((docSnap) => {
-        const data = docSnap.data() as Survey;
-        loaded.push({ ...data, id: docSnap.id });
-      });
-
-      if (loaded.length === 0) {
-        setSurveys([DEFAULT_SURVEY]);
-      } else {
-        setSurveys(loaded);
-        if (!loaded.some(s => s.id === activeSurveyId)) {
-          setActiveSurveyId(loaded[0].id);
+        if (!cancelled) {
+          setLoading(false);
         }
       }
-    } catch (err) {
-      console.error('Failed to load from Firestore:', err);
-      if (surveys.length === 0) {
-        setSurveys([DEFAULT_SURVEY]);
-      }
     }
-  };
+
+    init();
+    // Preload Firebase app/analytics/firestore chunk in background without blocking form render
+    import('./firebase').catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSurveyId]);
 
   const currentSurvey = surveys.find(s => s.id === activeSurveyId) || surveys[0] || DEFAULT_SURVEY;
 
@@ -175,7 +152,11 @@ export default function App() {
         answers: answers,
         submittedAt: new Date().toISOString()
       };
-      
+
+      const [{ collection, addDoc }, { db }] = await Promise.all([
+        import('firebase/firestore'),
+        import('./firebase'),
+      ]);
       await addDoc(collection(db, 'respuestas'), responsePayload);
       setSubmitted(true);
     } catch (err: any) {
@@ -189,9 +170,37 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center font-sans selection:bg-red-600 selection:text-white p-4 md:p-8">
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-3">
-          <RefreshCw className="w-8 h-8 text-red-600 animate-spin" />
-          <p className="text-zinc-400 text-sm">Cargando encuesta desde Firestore...</p>
+        <div className="w-full max-w-2xl bg-[#121215] border border-zinc-800 rounded-2xl shadow-2xl shadow-black/80 p-6 md:p-10 my-4 space-y-6">
+          <div className="flex flex-col items-center justify-center pt-4 pb-2 gap-4 text-center">
+            <div className="relative w-20 h-20 flex items-center justify-center">
+              <span className="absolute inset-0 rounded-full bg-red-600/20 animate-ping" />
+              <span className="absolute inset-2 rounded-full border-2 border-red-500/30 border-t-red-500 animate-spin" />
+              <svg
+                viewBox="0 0 48 48"
+                className="w-10 h-10 text-red-500 relative z-10"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect x="10" y="7" width="28" height="34" rx="5" stroke="currentColor" strokeWidth="2.5" className="opacity-85" />
+                <path d="M17 17h14M17 24h14M17 31h9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                <circle cx="33" cy="31" r="2.5" fill="currentColor" className="animate-pulse" />
+              </svg>
+            </div>
+            <div className="space-y-1">
+              <p className="text-white font-semibold text-sm tracking-wide">Preparando tu encuesta...</p>
+              <p className="text-zinc-500 text-xs">Cargando preguntas, un momento por favor</p>
+            </div>
+          </div>
+
+          <div className="space-y-4 animate-pulse">
+            <div className="h-6 w-2/3 bg-zinc-800/80 rounded-lg" />
+            <div className="h-16 w-full bg-zinc-900/80 border border-zinc-800/60 rounded-xl" />
+            <div className="bg-zinc-900/50 border border-zinc-800/70 rounded-xl p-4 space-y-3">
+              <div className="h-4 w-4/5 bg-zinc-800 rounded" />
+              <div className="h-10 w-full bg-zinc-950/70 rounded-xl" />
+              <div className="h-10 w-full bg-zinc-950/70 rounded-xl" />
+            </div>
+          </div>
         </div>
       ) : (
         <div className="w-full max-w-2xl bg-[#121215] border border-zinc-800 rounded-2xl shadow-2xl shadow-black/80 p-6 md:p-10 my-4">
@@ -240,7 +249,7 @@ export default function App() {
                 )}
 
                 {currentSurvey.resena && (
-                  <p className="text-zinc-400 text-xs leading-relaxed bg-zinc-900/60 p-3.5 rounded-xl border border-zinc-800/80">
+                  <p className="text-zinc-400 text-xs leading-relaxed bg-zinc-900/60 p-3.5 rounded-xl border border-zinc-800/80 whitespace-pre-line">
                     {currentSurvey.resena}
                   </p>
                 )}

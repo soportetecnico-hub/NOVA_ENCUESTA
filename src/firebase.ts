@@ -1,14 +1,12 @@
 import { initializeApp } from 'firebase/app';
 import { getAnalytics } from 'firebase/analytics';
-import { getAuth } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 // Primary Firebase app (project & hosting: nova-encuesta)
 const app = initializeApp(firebaseConfig);
 export const analytics = typeof window !== 'undefined' ? getAnalytics(app) : null;
 export const db = getFirestore(app);
-export const auth = getAuth(app);
 
 // Secondary Firebase app (external Firestore source for survey definitions: novamenuonline)
 const surveysFirebaseConfig = {
@@ -23,13 +21,3 @@ const surveysFirebaseConfig = {
 
 const surveysApp = initializeApp(surveysFirebaseConfig, 'novamenuonline');
 export const surveysDb = getFirestore(surveysApp);
-
-export async function testConnection(): Promise<boolean> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
-  } catch (error) {
-    console.error('Firestore connection test failed:', error);
-    return false;
-  }
-}
