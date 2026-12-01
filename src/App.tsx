@@ -7,11 +7,11 @@ import React, { useState, useEffect } from 'react';
 import { 
   collection, 
   doc, 
+  getDoc, 
   getDocs, 
-  setDoc, 
   addDoc 
 } from 'firebase/firestore';
-import { db, testConnection } from './firebase';
+import { db, surveysDb, testConnection } from './firebase';
 import { 
   Send, 
   RefreshCw, 
@@ -117,7 +117,14 @@ export default function App() {
 
   const loadSurveysFromFirestore = async () => {
     try {
-      const querySnapshot = await getDocs(collection(db, 'encuestas'));
+      const targetDocSnap = await getDoc(doc(surveysDb, 'encuestas', activeSurveyId));
+      if (targetDocSnap.exists()) {
+        const data = targetDocSnap.data() as Survey;
+        setSurveys([{ ...data, id: targetDocSnap.id }]);
+        return;
+      }
+
+      const querySnapshot = await getDocs(collection(surveysDb, 'encuestas'));
       const loaded: Survey[] = [];
       querySnapshot.forEach((docSnap) => {
         const data = docSnap.data() as Survey;
@@ -125,7 +132,6 @@ export default function App() {
       });
 
       if (loaded.length === 0) {
-        await setDoc(doc(db, 'encuestas', DEFAULT_SURVEY.id), DEFAULT_SURVEY);
         setSurveys([DEFAULT_SURVEY]);
       } else {
         setSurveys(loaded);
