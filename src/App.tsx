@@ -78,6 +78,7 @@ export default function App() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Fetch survey quickly (REST API + localStorage stale-while-revalidate) and preload Firebase SDK
   useEffect(() => {
@@ -146,6 +147,7 @@ export default function App() {
     }
 
     setSubmitting(true);
+    setSubmitError(null);
     try {
       const responsePayload: ResponseSubmission = {
         surveyId: currentSurvey.id,
@@ -153,15 +155,15 @@ export default function App() {
         submittedAt: new Date().toISOString()
       };
 
-      const [{ collection, addDoc }, { db }] = await Promise.all([
+      const [{ collection, addDoc }, { surveysDb }] = await Promise.all([
         import('firebase/firestore'),
         import('./firebase'),
       ]);
-      await addDoc(collection(db, 'respuestas'), responsePayload);
+      await addDoc(collection(surveysDb, 'respuestas'), responsePayload);
       setSubmitted(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error submitting survey:', err);
-      setSubmitted(true);
+      setSubmitError('No se pudo guardar tu respuesta en Firestore. Por favor, intenta nuevamente.');
     } finally {
       setSubmitting(false);
     }
@@ -305,7 +307,12 @@ export default function App() {
               </div>
 
               {/* Submit Button */}
-              <div className="pt-2">
+              <div className="pt-2 space-y-3">
+                {submitError && (
+                  <div className="p-3 bg-red-500/10 border border-red-500/30 text-red-400 text-xs rounded-xl text-center">
+                    {submitError}
+                  </div>
+                )}
                 {currentSurvey.estado === 'Activo' ? (
                   <button
                     type="submit"
