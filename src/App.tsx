@@ -188,9 +188,9 @@ export default function App() {
                 <circle cx="33" cy="31" r="2.5" fill="currentColor" className="animate-pulse" />
               </svg>
             </div>
-            <div className="space-y-1">
-              <p className="text-white font-semibold text-sm tracking-wide">Preparando tu encuesta...</p>
-              <p className="text-zinc-500 text-xs">Cargando preguntas, un momento por favor</p>
+            <div className="space-y-1.5">
+              <p className="text-white font-semibold text-xl tracking-wide">Preparando tu encuesta...</p>
+              <p className="text-zinc-400 text-base">Cargando preguntas, un momento por favor</p>
             </div>
           </div>
 
@@ -211,13 +211,13 @@ export default function App() {
               <div className="w-16 h-16 bg-green-500/20 border border-green-500/40 text-green-400 rounded-full flex items-center justify-center mx-auto shadow-lg shadow-green-500/20">
                 <Check className="w-8 h-8" />
               </div>
-              <h3 className="text-2xl font-bold text-white">¡Respuesta Enviada!</h3>
-              <p className="text-zinc-400 text-sm max-w-sm mx-auto">
+              <h3 className="text-3xl md:text-4xl font-bold text-white">¡Respuesta Enviada!</h3>
+              <p className="text-zinc-300 text-lg max-w-md mx-auto leading-relaxed">
                 Gracias por tu participación. Tus respuestas han sido registradas exitosamente en Firestore para el análisis del equipo.
               </p>
               <button
                 onClick={() => { setSubmitted(false); setAnswers({}); }}
-                className="mt-6 px-6 py-2.5 bg-red-600 hover:bg-red-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-red-600/30 transition-all cursor-pointer"
+                className="mt-6 px-7 py-3.5 bg-red-600 hover:bg-red-500 text-white text-lg font-bold rounded-xl shadow-lg shadow-red-600/30 transition-all cursor-pointer"
               >
                 Enviar otra respuesta
               </button>
@@ -226,32 +226,32 @@ export default function App() {
             <form onSubmit={handleSubmitSurvey} className="space-y-6">
               {/* Survey Header Info from Firestore */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-500/10 text-red-500 border border-red-500/20 tracking-wide">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-sm font-bold bg-red-500/10 text-red-500 border border-red-500/20 tracking-wide">
                     {currentSurvey.id} • ACTIVIDAD / EVENTO
                   </span>
-                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold ${
                     currentSurvey.estado === 'Activo' 
                       ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
                       : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                   }`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${currentSurvey.estado === 'Activo' ? 'bg-green-400' : 'bg-amber-400'}`} />
+                    <span className={`w-2 h-2 rounded-full ${currentSurvey.estado === 'Activo' ? 'bg-green-400' : 'bg-amber-400'}`} />
                     {currentSurvey.estado}
                   </span>
                 </div>
 
-                <h2 className="text-2xl font-black text-white tracking-tight leading-tight">
+                <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
                   {currentSurvey.titulo}
                 </h2>
 
                 {currentSurvey.subtitulo && (
-                  <p className="text-red-400 font-medium text-sm">
+                  <p className="text-red-400 font-semibold text-xl md:text-2xl">
                     {currentSurvey.subtitulo}
                   </p>
                 )}
 
                 {currentSurvey.resena && (
-                  <p className="text-zinc-400 text-xs leading-relaxed bg-zinc-900/60 p-3.5 rounded-xl border border-zinc-800/80 whitespace-pre-line">
+                  <p className="text-zinc-300 text-lg leading-relaxed bg-zinc-900/60 p-4 rounded-xl border border-zinc-800/80 whitespace-pre-line">
                     {currentSurvey.resena}
                   </p>
                 )}
@@ -260,33 +260,33 @@ export default function App() {
               {/* Dynamic Questions extracted from Firestore */}
               <div className="space-y-4">
                 {currentSurvey.preguntas?.map((q, idx) => (
-                  <div key={q.id || idx} className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-4 space-y-3">
+                  <div key={q.id || idx} className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-5 space-y-4">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold text-zinc-200 leading-snug">
+                      <p className="text-xl font-semibold text-zinc-100 leading-snug">
                         {idx + 1}. {q.texto} {q.obligatoria && <span className="text-red-500">*</span>}
                       </p>
                     </div>
 
                     {q.tipoRespuesta === 'radio' ? (
-                      <div className="space-y-2 pt-1">
+                      <div className="space-y-3 pt-1">
                         {q.opciones?.map((opt, optIdx) => {
                           const isSelected = answers[q.id] === opt;
                           return (
                             <label
                               key={optIdx}
                               onClick={() => handleAnswerChange(q.id, opt)}
-                              className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                              className={`flex items-center gap-3.5 p-4 rounded-xl border cursor-pointer transition-all ${
                                 isSelected 
                                   ? 'bg-red-600/10 border-red-500 text-white' 
-                                  : 'bg-zinc-950/60 border-zinc-800/80 text-zinc-300 hover:border-zinc-700'
+                                  : 'bg-zinc-950/60 border-zinc-800/80 text-zinc-200 hover:border-zinc-700'
                               }`}
                             >
-                              <div className={`w-4 h-4 rounded-full border flex items-center justify-center transition-all ${
+                              <div className={`w-5 h-5 shrink-0 rounded-full border flex items-center justify-center transition-all ${
                                 isSelected ? 'border-red-500 bg-red-600 text-white' : 'border-zinc-600 bg-zinc-900'
                               }`}>
-                                {isSelected && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
+                                {isSelected && <div className="w-2 h-2 bg-white rounded-full" />}
                               </div>
-                              <span className="text-xs font-medium">{opt}</span>
+                              <span className="text-lg font-medium leading-snug">{opt}</span>
                             </label>
                           );
                         })}
@@ -298,7 +298,7 @@ export default function App() {
                           placeholder="Escribe tu respuesta o comentario aquí..."
                           value={answers[q.id] || ''}
                           onChange={(e) => handleAnswerChange(q.id, e.target.value)}
-                          className="w-full bg-zinc-950 border border-zinc-700 text-white text-xs rounded-xl p-3 placeholder-zinc-500 focus:outline-none focus:border-red-500 transition-colors resize-none"
+                          className="w-full bg-zinc-950 border border-zinc-700 text-white text-lg rounded-xl p-4 placeholder-zinc-500 focus:outline-none focus:border-red-500 transition-colors resize-none"
                         />
                       </div>
                     )}
@@ -309,7 +309,7 @@ export default function App() {
               {/* Submit Button */}
               <div className="pt-2 space-y-3">
                 {submitError && (
-                  <div className="p-3 bg-red-500/10 border border-red-500/30 text-red-400 text-xs rounded-xl text-center">
+                  <div className="p-4 bg-red-500/10 border border-red-500/30 text-red-400 text-base rounded-xl text-center">
                     {submitError}
                   </div>
                 )}
@@ -317,19 +317,19 @@ export default function App() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-3.5 px-4 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white text-xs font-bold rounded-xl shadow-lg shadow-red-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                    className="w-full py-4 px-5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white text-lg font-bold rounded-xl shadow-lg shadow-red-600/30 flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {submitting ? (
-                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <RefreshCw className="w-5 h-5 animate-spin" />
                     ) : (
                       <>
-                        <Send className="w-4 h-4" />
+                        <Send className="w-5 h-5" />
                         Enviar Respuesta de Satisfacción
                       </>
                     )}
                   </button>
                 ) : (
-                  <div className="w-full py-3 bg-zinc-800 text-zinc-400 text-center text-xs font-semibold rounded-xl border border-zinc-700">
+                  <div className="w-full py-4 bg-zinc-800 text-zinc-400 text-center text-lg font-semibold rounded-xl border border-zinc-700">
                     Esta encuesta se encuentra inactiva actualmente.
                   </div>
                 )}
